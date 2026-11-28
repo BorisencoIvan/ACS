@@ -1,4 +1,6 @@
+import { useRef, useState } from 'react'
 import Icon from './Icon.jsx'
+import { roleLabels } from '../utils/roles.js'
 
 const links = [
   { page: 'catalog', label: 'Каталог' },
@@ -7,7 +9,61 @@ const links = [
   { page: 'support', label: 'Поддержка' },
 ]
 
-export default function Header({ page }) {
+function AccountMenu({ user, onSignOut }) {
+  const menu = useRef(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function signOut() {
+    setBusy(true)
+    setError('')
+    try {
+      await onSignOut()
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function closeMenu() {
+    menu.current.open = false
+  }
+
+  if (!user) {
+    return <a className="header-account account-trigger" href="#login"><Icon name="user" size={18} />Войти</a>
+  }
+
+  return (
+    <details className="header-account" ref={menu} onKeyDown={(event) => {
+      if (event.key === 'Escape' && menu.current.open) {
+        closeMenu()
+        menu.current.querySelector('summary').focus()
+      }
+    }}>
+      <summary className="account-trigger">
+        <Icon name="user" size={18} /><span>Аккаунт</span><Icon name="chevron" size={13} />
+      </summary>
+      <div className="account-menu">
+        <div className="account-menu-user"><strong>{user.name}</strong><span>{roleLabels[user.role]}</span></div>
+        <a href="#account" onClick={closeMenu}>Мой аккаунт</a>
+        {user.role === 'CUSTOMER' && <a href="#orders" onClick={closeMenu}>Мои заказы</a>}
+        {user.role === 'ADMIN' && (
+          <>
+            <a href="#admin-catalog" onClick={closeMenu}>Управление каталогом</a>
+            <a href="#admin-orders" onClick={closeMenu}>Заказы покупателей</a>
+            <a href="#admin-status" onClick={closeMenu}>Состояние сервера</a>
+          </>
+        )}
+        {user.role === 'MASTER' && <a href="#master" onClick={closeMenu}>Кабинет мастера</a>}
+        <button type="button" onClick={signOut} disabled={busy}>{busy ? 'Выходим…' : 'Выйти'}</button>
+        {error && <p className="workspace-error" role="alert">{error}</p>}
+      </div>
+    </details>
+  )
+}
+
+export default function Header({ page, user, cartCount, onSignOut }) {
   const activePage = page.startsWith('product/') ? 'catalog' : page
   return (
     <header className="site-header">
@@ -24,7 +80,15 @@ export default function Header({ page }) {
               aria-current={activePage === link.page ? 'page' : undefined}>{link.label}</a>
           ))}
         </nav>
-        <a href="#catalog" className="header-catalog"><Icon name="grid" size={17} />Выбрать технику</a>
+        <div className="header-actions">
+          {cartCount !== null && (
+            <a className="header-cart" href="#cart" aria-label={'Корзина, товаров ' + cartCount}
+              aria-current={page === 'cart' ? 'page' : undefined}>
+              <Icon name="cart" size={19} /><span className="header-cart-label">Корзина</span><span className="header-cart-count">{cartCount}</span>
+            </a>
+          )}
+          <AccountMenu key={page} user={user} onSignOut={onSignOut} />
+        </div>
       </div>
     </header>
   )

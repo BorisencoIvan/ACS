@@ -12,8 +12,6 @@
 .nav-link { position: relative; display: flex; align-items: center; font-size: 13px; color: #69727a; font-weight: 550; white-space: nowrap; }
 .nav-link:hover, .nav-link.active { color: var(--ink); }
 .nav-link.active::after { content: ''; position: absolute; bottom: 0; height: 3px; left: 0; right: 0; background: #9fc645; }
-.header-catalog { display: inline-flex; align-items: center; gap: 8px; padding: 12px 17px; background: var(--ink); color: white; border-radius: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.header-catalog:hover { background: #30434b; }
 .breadcrumb { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; min-height: 57px; color: #808991; font-size: 11px; }
 .breadcrumb a:hover { color: var(--blue); }
 .breadcrumb span:last-child { color: #5c676f; }
@@ -175,7 +173,6 @@ fieldset.filter-section { padding-top: 15px; }
 @media (max-width: 1100px) {
   .header-inner { gap: 24px; }
   .main-nav { gap: 23px; }
-  .header-catalog { display: none; }
   .catalog-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 18px; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-art { width: 45%; }

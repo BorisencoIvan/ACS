@@ -19,5 +19,8 @@ public record Product(
         String shortSpecs,
         String keywords,
         String description,
-        Map<String, String> specs
-) {}
+        Map<String, String> specs,
+        Compatibility compatibility
+) {
+    public record Compatibility(String socket, String memoryType, Integer psuWatts, Integer recommendedPsuWatts) {}
+}

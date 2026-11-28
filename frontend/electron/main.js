@@ -5,8 +5,11 @@ import { pathToFileURL } from 'node:url'
 const scheme = 'acs'
 const host = 'shop'
 const appUrl = `${scheme}://${host}/`
-const apiOrigin = 'http://127.0.0.1:8080'
+const apiPort = Number(process.env.ACS_API_PORT || 8080)
+const apiOrigin = 'http://127.0.0.1:' + apiPort
 const contentSecurityPolicy = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'"
+const assetMethods = ['GET', 'HEAD']
+const apiMethods = [...assetMethods, 'POST', 'PUT', 'DELETE']
 
 // Стандартная схема сохраняет адреса /products и /api, которые использует веб-версия.
 protocol.registerSchemesAsPrivileged([
@@ -15,12 +18,24 @@ protocol.registerSchemesAsPrivileged([
 
 async function fetchApi(url, request) {
   try {
-    return await net.fetch(`${apiOrigin}${url.pathname}${url.search}`, {
+    const headers = new Headers()
+    for (const name of ['accept', 'content-type', 'x-acs-csrf']) {
+      if (request.headers.has(name)) headers.set(name, request.headers.get(name))
+    }
+    // Chromium хранит сессию HTTP API в профиле Electron.
+    const response = await net.fetch(apiOrigin + url.pathname + url.search, {
       method: request.method,
+      headers,
+      body: request.body ? await request.arrayBuffer() : undefined,
+      credentials: 'include',
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
     })
+    const responseHeaders = new Headers(response.headers)
+    responseHeaders.delete('set-cookie')
+    const hasBody = request.method !== 'HEAD' && response.status !== 204
+    return new Response(hasBody ? response.body : null, { status: response.status, headers: responseHeaders })
   } catch {
     return new Response(null, { status: 502 })
   }
@@ -49,11 +64,13 @@ function handleAppRequest(request) {
   if (url.host !== host || url.username || url.password) {
     return new Response(null, { status: 404 })
   }
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } })
+  const isApi = url.pathname.startsWith('/api/')
+  const allowedMethods = isApi ? apiMethods : assetMethods
+  if (!allowedMethods.includes(request.method)) {
+    return new Response(null, { status: 405, headers: { Allow: allowedMethods.join(', ') } })
   }
 
-  return url.pathname.startsWith('/api/') ? fetchApi(url, request) : serveAsset(url, request)
+  return isApi ? fetchApi(url, request) : serveAsset(url, request)
 }
 
 async function openWindow() {

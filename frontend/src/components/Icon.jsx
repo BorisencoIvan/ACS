@@ -18,6 +18,11 @@ const paths = {
   check: 'm5 12 4 4L19 6',
   compare: 'M5 5h4v14H5zM15 2h4v17h-4zM2 22h20',
   chat: 'M21 11a9 9 0 0 1-9 9H4l-2 2V11a9 9 0 0 1 19 0ZM7 10h10M7 14h6',
+  user: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2',
+  add: 'M12 5v14M5 12h14',
+  cart: 'M3 4h2l2.7 11h10.7l2.2-7.5H6M10 20h.1m7.8 0h.1',
+  refresh: 'M20 8a8 8 0 1 0 0 8M20 3v5h-5',
+  server: 'M4 4h16v7H4zM4 13h16v7H4zM7 7.5h.1M7 16.5h.1M11 7.5h6M11 16.5h6',
   spark: 'm12 2 2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7Z',
   box: 'm12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5',
 }
