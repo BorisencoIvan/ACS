@@ -38,6 +38,11 @@ export function useSession() {
     } catch (error) {
       if (error.code === 'SESSION_CHANGED') {
         const current = await refresh()
+        if (current.user?.id !== session.user?.id || current.user?.role !== session.user?.role) {
+          throw Object.assign(new Error('Аккаунт сменился. Проверьте, под какой учёткой вы вошли.'), {
+            code: 'ACCOUNT_CHANGED',
+          })
+        }
         return apiRequest(path, { method, body, csrfToken: current.csrfToken })
       }
       if (error.status === 401 && session.user) await refresh().catch(() => {})

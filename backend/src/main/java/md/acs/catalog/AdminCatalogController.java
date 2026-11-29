@@ -8,6 +8,7 @@ import md.acs.accounts.AccountSessions;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,10 +26,12 @@ public class AdminCatalogController {
 
     private final CatalogRepository catalog;
     private final AccountSessions sessions;
+    private final ProductManuals manuals;
 
-    public AdminCatalogController(CatalogRepository catalog, AccountSessions sessions) {
+    public AdminCatalogController(CatalogRepository catalog, AccountSessions sessions, ProductManuals manuals) {
         this.catalog = catalog;
         this.sessions = sessions;
+        this.manuals = manuals;
     }
 
     @GetMapping("/status")
@@ -60,8 +63,10 @@ public class AdminCatalogController {
 
     @DeleteMapping("/products/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     public void deleteProduct(@PathVariable("id") String id, HttpServletRequest request) {
         sessions.requireRole(request, Role.ADMIN);
+        manuals.remove(id);
         if (!catalog.deleteProduct(id)) throw productNotFound();
     }
 

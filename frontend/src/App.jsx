@@ -4,13 +4,14 @@ import Footer from './components/Footer.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
 import ProductPage from './pages/ProductPage.jsx'
 import ComingSoonPage from './pages/ComingSoonPage.jsx'
-import { AccountPage, LoginPage, MasterPage, SessionGate } from './pages/AccountPage.jsx'
+import { AccountPage, LoginPage, SessionGate } from './pages/AccountPage.jsx'
 import AdminCatalogPage from './pages/AdminCatalogPage.jsx'
 import ServerStatusPage from './pages/ServerStatusPage.jsx'
 import ConfiguratorPage from './pages/ConfiguratorPage.jsx'
 import ComparePage from './pages/ComparePage.jsx'
 import CartPage, { CheckoutPage } from './pages/CartPage.jsx'
 import OrdersPage from './pages/OrdersPage.jsx'
+import SupportPage from './pages/SupportPage.jsx'
 import { signInLink } from './utils/commerce.js'
 import { roleHome } from './utils/roles.js'
 import { useSession } from './utils/useSession.js'
@@ -18,8 +19,10 @@ import { useShopState } from './utils/useShopState.js'
 import './App.css'
 import './Workspace.css'
 import './Commerce.css'
+import './Support.css'
+import './Manuals.css'
 
-const routesAfterLogin = new Set(['cart', 'checkout', 'configurator', 'compare', 'orders'])
+const routesAfterLogin = new Set(['cart', 'checkout', 'configurator', 'compare', 'orders', 'support'])
 
 // Адреса после # поддерживают кнопку «Назад» и не требуют настройки сервера.
 function getPage() {
@@ -38,6 +41,34 @@ function CatalogStatus({ loading, onRetry }) {
       </h1>
       {!loading && <button className="button button-dark" onClick={onRetry}>Повторить загрузку</button>}
     </div>
+  )
+}
+
+function CheckoutRoute({ sessionGate, catalogFallback, customer, ...checkoutProps }) {
+  const [accountChanged, setAccountChanged] = useState(false)
+
+  if (accountChanged) {
+    const signedIn = Boolean(sessionGate.session.user)
+    return (
+      <section className="container workspace workspace-narrow" aria-labelledby="checkout-interrupted-title">
+        <div className="workspace-card">
+          <h1 id="checkout-interrupted-title">Оформление заказа прервано</h1>
+          <p className="workspace-error" role="alert">
+            Аккаунт сменился. Войдите в учётку, в которой начали покупку, и откройте корзину заново.
+          </p>
+          <a className="button button-dark" href={signedIn ? '#account' : signInLink('cart')}>
+            {signedIn ? 'Мой аккаунт' : 'Войти'}
+          </a>
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <SessionGate {...sessionGate} role="CUSTOMER" loginHref={signInLink('checkout')}>
+      {catalogFallback ?? <CheckoutPage key={customer?.id} customer={customer} {...checkoutProps}
+        onAccountChanged={() => setAccountChanged(true)} />}
+    </SessionGate>
   )
 }
 
@@ -136,8 +167,14 @@ function App() {
     )
   } else if (page === 'account') {
     content = <SessionGate {...sessionGate}><AccountPage user={session.user} /></SessionGate>
-  } else if (page === 'master') {
-    content = <SessionGate {...sessionGate} role="MASTER"><MasterPage /></SessionGate>
+  } else if (page === 'master' || page === 'support') {
+    const role = page === 'master' || session.user?.role === 'MASTER' ? 'MASTER' : 'CUSTOMER'
+    content = (
+      <SessionGate {...sessionGate} role={role} loginHref={signInLink('support')}>
+        <SupportPage key={session.user?.id} user={session.user} write={write} requestId={params.get('request')}
+          creating={params.get('new') === '1'} />
+      </SessionGate>
+    )
   } else if (page === 'admin-status') {
     content = <SessionGate {...sessionGate} role="ADMIN"><ServerStatusPage /></SessionGate>
   } else if (page === 'admin-catalog') {
@@ -158,10 +195,9 @@ function App() {
       {withCatalog(<CartPage cart={shop.cart} products={products} setQuantity={shop.setQuantity} customer={customer} />)}
     </SessionGate>
   } else if (page === 'checkout') {
-    content = <SessionGate {...sessionGate} role="CUSTOMER" loginHref={signInLink('checkout')}>
-      {withCatalog(<CheckoutPage cart={shop.cart} products={products} customer={customer} write={write}
-        onCreated={orderPlaced} onCatalogChanged={reloadCatalog} />)}
-    </SessionGate>
+    content = <CheckoutRoute sessionGate={sessionGate} catalogFallback={catalog.status === 'ready' ? null : catalogStatus}
+      cart={shop.cart} products={products} customer={customer} write={write}
+      onCreated={orderPlaced} onCatalogChanged={reloadCatalog} />
   } else if (page === 'orders') {
     content = <SessionGate {...sessionGate} role="CUSTOMER" loginHref={signInLink('orders')}>
       <OrdersPage key={customer?.id} placed={params.get('placed')} />
@@ -171,7 +207,7 @@ function App() {
       <OrdersPage key={session.user?.id} admin write={write} onCatalogChanged={reloadCatalog} />
     </SessionGate>
   } else if (page !== 'catalog' && !isProductPage) {
-    content = <ComingSoonPage page={page} />
+    content = <ComingSoonPage />
   } else if (catalog.status !== 'ready') {
     content = catalogStatus
   } else if (page === 'catalog') {
@@ -179,7 +215,7 @@ function App() {
   } else if (product) {
     content = <ProductPage key={product.id} product={product} products={products} addProduct={addProduct} />
   } else {
-    content = <ComingSoonPage page={page} />
+    content = <ComingSoonPage />
   }
 
   return (

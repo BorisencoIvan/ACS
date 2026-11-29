@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon from '../components/Icon.jsx'
+import AdminManualForm from './AdminManualForm.jsx'
 import AdminProductForm from './AdminProductForm.jsx'
 import { formatPrice } from '../utils/catalog.js'
 
@@ -53,7 +54,9 @@ export default function AdminCatalogPage({ catalog, write, onChanged }) {
   if (editor) {
     return (
       <AdminProductForm product={editor.product} categories={catalog.categories} groups={catalog.groups}
-        busy={busy} error={error} onSave={saveProduct} onCancel={() => setEditor(null)} />
+        busy={busy} error={error} onSave={saveProduct} onCancel={() => setEditor(null)}>
+        {editor.product && <AdminManualForm key={editor.product.id} product={editor.product} write={write} />}
+      </AdminProductForm>
     )
   }
 

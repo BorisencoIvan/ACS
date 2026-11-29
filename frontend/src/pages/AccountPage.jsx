@@ -106,19 +106,9 @@ export function AccountPage({ user }) {
         <div className="workspace-actions">
           <a className="button button-dark" href="#catalog">Перейти в каталог</a>
           {user.role === 'CUSTOMER' && <a className="button button-secondary" href="#orders">Мои заказы</a>}
+          {user.role === 'CUSTOMER' && <a className="button button-secondary" href="#support">Мои обращения</a>}
+          {user.role === 'MASTER' && <a className="button button-secondary" href="#master">Кабинет мастера</a>}
         </div>
-      </div>
-    </section>
-  )
-}
-
-export function MasterPage() {
-  return (
-    <section className="container workspace workspace-narrow" aria-labelledby="master-title">
-      <div className="workspace-card">
-        <h1 id="master-title">Кабинет мастера</h1>
-        <p className="workspace-description">Здесь будут обращения покупателей после подключения чата.</p>
-        <a className="button button-dark" href="#catalog">Открыть каталог</a>
       </div>
     </section>
   )

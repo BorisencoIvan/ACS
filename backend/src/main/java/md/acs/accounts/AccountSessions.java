@@ -79,6 +79,23 @@ public class AccountSessions implements WebMvcConfigurer {
         return account;
     }
 
+    public Account requireSupportAccount(HttpServletRequest request) {
+        Account account = currentAccount(request);
+        if (account != null && account.role() == Account.Role.MASTER) return account;
+        requireRole(account, Account.Role.CUSTOMER);
+        return account;
+    }
+
+    public static boolean isSessionCurrent(HttpSession session, String sessionId, Account account) {
+        try {
+            Account saved = (Account) session.getAttribute(ACCOUNT);
+            return sessionId.equals(session.getId()) && saved != null
+                    && account.id().equals(saved.id()) && account.role() == saved.role();
+        } catch (IllegalStateException expired) {
+            return false;
+        }
+    }
+
     // Состояние базы можно показать администратору, уже вошедшему до сбоя.
     public void requireLastKnownRole(HttpServletRequest request, Account.Role role) {
         requireRole(savedAccount(request), role);

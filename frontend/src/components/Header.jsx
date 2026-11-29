@@ -48,6 +48,7 @@ function AccountMenu({ user, onSignOut }) {
         <div className="account-menu-user"><strong>{user.name}</strong><span>{roleLabels[user.role]}</span></div>
         <a href="#account" onClick={closeMenu}>Мой аккаунт</a>
         {user.role === 'CUSTOMER' && <a href="#orders" onClick={closeMenu}>Мои заказы</a>}
+        {user.role === 'CUSTOMER' && <a href="#support" onClick={closeMenu}>Мои обращения</a>}
         {user.role === 'ADMIN' && (
           <>
             <a href="#admin-catalog" onClick={closeMenu}>Управление каталогом</a>
@@ -64,7 +65,7 @@ function AccountMenu({ user, onSignOut }) {
 }
 
 export default function Header({ page, user, cartCount, onSignOut }) {
-  const activePage = page.startsWith('product/') ? 'catalog' : page
+  const activePage = page.startsWith('product/') ? 'catalog' : page === 'master' ? 'support' : page
   return (
     <header className="site-header">
       <div className="topline"><div className="container topline-inner">
@@ -75,10 +76,13 @@ export default function Header({ page, user, cartCount, onSignOut }) {
           <span className="brand-mark"><span /><span /><span /></span>NEXUS<span className="brand-dot">.</span>
         </a>
         <nav className="main-nav" aria-label="Основная навигация">
-          {links.map((link) => (
-            <a key={link.page} href={`#${link.page}`} className={activePage === link.page ? 'nav-link active' : 'nav-link'}
-              aria-current={activePage === link.page ? 'page' : undefined}>{link.label}</a>
-          ))}
+          {links.map((link) => {
+            const target = link.page === 'support' && user?.role === 'MASTER' ? 'master' : link.page
+            return (
+              <a key={link.page} href={'#' + target} className={activePage === link.page ? 'nav-link active' : 'nav-link'}
+                aria-current={activePage === link.page ? 'page' : undefined}>{link.label}</a>
+            )
+          })}
         </nav>
         <div className="header-actions">
           {cartCount !== null && (

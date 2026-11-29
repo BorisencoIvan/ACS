@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from './api.js'
 
-export function useApiList(path) {
+export function useApiList(path, revision = 0) {
   const [result, setResult] = useState({ data: [], loading: true })
   const [attempt, setAttempt] = useState(0)
 
@@ -9,10 +9,14 @@ export function useApiList(path) {
     const controller = new AbortController()
     apiRequest(path, { signal: controller.signal }).then(
       (data) => { if (!controller.signal.aborted) setResult({ data, loading: false }) },
-      (error) => { if (!controller.signal.aborted) setResult({ data: [], loading: false, error: error.message }) },
+      (error) => {
+        if (!controller.signal.aborted) {
+          setResult((current) => ({ ...current, loading: false, error: error.message, errorStatus: error.status }))
+        }
+      },
     )
     return () => controller.abort()
-  }, [path, attempt])
+  }, [path, attempt, revision])
 
   function retry() {
     setResult({ data: [], loading: true })

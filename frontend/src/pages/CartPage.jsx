@@ -95,7 +95,7 @@ export default function CartPage({ cart, products, setQuantity, customer }) {
   )
 }
 
-export function CheckoutPage({ cart, products, customer, write, onCreated, onCatalogChanged }) {
+export function CheckoutPage({ cart, products, customer, write, onCreated, onCatalogChanged, onAccountChanged }) {
   const view = cartView(cart, products)
   const [method, setMethod] = useState('PICKUP')
   const [busy, setBusy] = useState(false)
@@ -114,6 +114,10 @@ export function CheckoutPage({ cart, products, customer, write, onCreated, onCat
       })
       onCreated(order, cart.key)
     } catch (failure) {
+      if (failure.code === 'ACCOUNT_CHANGED') {
+        onAccountChanged()
+        return
+      }
       setError(failure.message)
       if (failure.code === 'CART_CHANGED') onCatalogChanged()
     } finally {

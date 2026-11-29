@@ -1,6 +1,7 @@
-export async function apiRequest(path, { method = 'GET', body, csrfToken, signal } = {}) {
+export async function apiResponse(path, { method = 'GET', body, csrfToken, signal } = {}) {
   const headers = { Accept: 'application/json, application/problem+json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const multipart = body instanceof FormData
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
   if (csrfToken) headers['X-ACS-CSRF'] = csrfToken
 
   let response
@@ -8,7 +9,7 @@ export async function apiRequest(path, { method = 'GET', body, csrfToken, signal
     response = await fetch(path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: multipart ? body : JSON.stringify(body),
       cache: 'no-store',
       signal,
     })
@@ -27,5 +28,10 @@ export async function apiRequest(path, { method = 'GET', body, csrfToken, signal
       code: problem?.code,
     })
   }
+  return response
+}
+
+export async function apiRequest(path, options) {
+  const response = await apiResponse(path, options)
   return response.status === 204 ? null : response.json()
 }

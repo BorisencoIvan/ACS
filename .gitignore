@@ -1,4 +1,6 @@
 /backend/target/
+/backend/storage/
+/storage/
 /.idea/
 /.vscode/
 .env

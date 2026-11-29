@@ -7,7 +7,8 @@ const host = 'shop'
 const appUrl = `${scheme}://${host}/`
 const apiPort = Number(process.env.ACS_API_PORT || 8080)
 const apiOrigin = 'http://127.0.0.1:' + apiPort
-const contentSecurityPolicy = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'"
+const contentSecurityPolicy = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none';"
+  + " connect-src 'self' ws://127.0.0.1:" + apiPort
 const assetMethods = ['GET', 'HEAD']
 const apiMethods = [...assetMethods, 'POST', 'PUT', 'DELETE']
 

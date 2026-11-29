@@ -14,7 +14,7 @@ const illustrations = {
 
 const tones = { mint: 'Зелёный', blue: 'Голубой', sand: 'Песочный', lavender: 'Сиреневый' }
 
-export default function AdminProductForm({ product, categories, groups, busy, error, onSave, onCancel }) {
+export default function AdminProductForm({ product, categories, groups, busy, error, onSave, onCancel, children }) {
   const [category, setCategory] = useState(product?.category ?? '')
   const [image, setImage] = useState(product?.image || '/products/laptop.svg')
   const [tone, setTone] = useState(product?.tone || 'mint')
@@ -193,6 +193,7 @@ export default function AdminProductForm({ product, categories, groups, busy, er
           <button type="button" className="button button-secondary" onClick={onCancel} disabled={busy}>Отмена</button>
         </div>
       </form>
+      {children}
     </section>
   )
 }

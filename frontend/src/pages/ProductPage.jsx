@@ -1,6 +1,7 @@
 import Icon from '../components/Icon.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import ProductCartButton from '../components/ProductCartButton.jsx'
+import ProductManual from '../components/ProductManual.jsx'
 import { formatPrice } from '../utils/catalog.js'
 
 export default function ProductPage({ product, products, addProduct }) {
@@ -23,6 +24,7 @@ export default function ProductPage({ product, products, addProduct }) {
           <div className="detail-meta"><span>Производитель <strong>{product.brand}</strong></span><span>Категория <strong>{product.categoryLabel}</strong></span></div>
           {addProduct && product.stock > 0 ? <ProductCartButton product={product} addProduct={addProduct} />
             : <a href="#catalog" className="button button-dark">Продолжить выбор<Icon name="arrow" size={18} /></a>}
+          <ProductManual productId={product.id} />
         </div>
       </section>
       <section className="specifications" aria-labelledby="specifications-heading">
