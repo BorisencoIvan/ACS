@@ -6,7 +6,7 @@ import { productCountText, selectProducts } from '../utils/catalog.js'
 
 const allGroup = { id: 'all', label: 'Вся техника', icon: 'grid' }
 
-export default function CatalogPage({ catalog, filters, setFilters, addProduct }) {
+export default function CatalogPage({ catalog, filters, setFilters, addProduct, online }) {
   const { groups, categories, products } = catalog
   const [filtersExpanded, setFiltersExpanded] = useState(false)
   const visibleProducts = selectProducts(products, filters)
@@ -81,7 +81,7 @@ export default function CatalogPage({ catalog, filters, setFilters, addProduct }
             </label>
           </div>
           {visibleProducts.length > 0 ? (
-            <div className="product-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} addProduct={addProduct} />)}</div>
+            <div className="product-grid">{visibleProducts.map((product) => <ProductCard key={product.id} product={product} addProduct={addProduct} online={online} />)}</div>
           ) : (
             <div className="empty-state"><span className="empty-icon"><Icon name="search" size={32} /></span>
               <h3>Ничего не нашлось</h3><p>Попробуй другое название или измени фильтры.</p>

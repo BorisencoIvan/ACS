@@ -63,6 +63,10 @@ public class CatalogRepository {
         return jdbc.query(PRODUCT_SELECT + PRODUCT_ORDER, PRODUCT_ROWS);
     }
 
+    void checkDatabase() {
+        jdbc.queryForObject("SELECT 1", Integer.class);
+    }
+
     public Optional<Product> findProduct(String id) {
         return jdbc.query(PRODUCT_SELECT + "WHERE p.id = ?\n" + PRODUCT_ORDER, PRODUCT_ROWS, id)
                 .stream()
@@ -158,11 +162,13 @@ public class CatalogRepository {
             Product product = products.get(id);
             if (product == null) {
                 String name = rows.getString("name");
+                String image = rows.getString("image_path");
                 product = new Product(
                         id, name, rows.getString("brand"), rows.getString("category_id"),
                         rows.getString("group_id"), rows.getString("category_label"),
-                        rows.getBigDecimal("price"), rows.getInt("stock"), rows.getString("image_path"),
-                        "Условная иллюстрация: " + name, rows.getString("tone"), rows.getString("badge"),
+                        rows.getBigDecimal("price"), rows.getInt("stock"), image,
+                        ProductPhotos.isPhoto(image) ? name : "Условная иллюстрация: " + name,
+                        rows.getString("tone"), rows.getString("badge"),
                         rows.getString("short_specs"), rows.getString("keywords"), rows.getString("description"),
                         new LinkedHashMap<>(), new Product.Compatibility(
                                 rows.getString("socket"), rows.getString("memory_type"),

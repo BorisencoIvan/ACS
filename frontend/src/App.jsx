@@ -14,6 +14,7 @@ import OrdersPage from './pages/OrdersPage.jsx'
 import SupportPage from './pages/SupportPage.jsx'
 import { signInLink } from './utils/commerce.js'
 import { roleHome } from './utils/roles.js'
+import { useCatalog } from './utils/useCatalog.js'
 import { useSession } from './utils/useSession.js'
 import { useShopState } from './utils/useShopState.js'
 import './App.css'
@@ -23,6 +24,9 @@ import './Support.css'
 import './Manuals.css'
 
 const routesAfterLogin = new Set(['cart', 'checkout', 'configurator', 'compare', 'orders', 'support'])
+const serverRoutes = new Set(['login', 'register', 'account', 'support', 'master', 'admin-status', 'admin-catalog',
+  'compare', 'checkout', 'orders', 'admin-orders'])
+const catalogDate = new Intl.DateTimeFormat('ru-MD', { dateStyle: 'short', timeStyle: 'short' })
 
 // Адреса после # поддерживают кнопку «Назад» и не требуют настройки сервера.
 function getPage() {
@@ -37,7 +41,7 @@ function CatalogStatus({ loading, onRetry }) {
   return (
     <div className="container coming-soon">
       <h1 role={loading ? 'status' : 'alert'}>
-        {loading ? 'Загружаем каталог…' : 'Каталог временно недоступен'}
+        {loading ? 'Загружаем каталог…' : 'Подключись к серверу, чтобы загрузить каталог'}
       </h1>
       {!loading && <button className="button button-dark" onClick={onRetry}>Повторить загрузку</button>}
     </div>
@@ -73,15 +77,16 @@ function CheckoutRoute({ sessionGate, catalogFallback, customer, ...checkoutProp
 }
 
 function App() {
-  const { session, retrySession, write, authenticate, signOut } = useSession()
+  const { catalog, reload: reloadCatalog } = useCatalog()
+  const online = catalog.status === 'online'
+  const offline = catalog.status === 'offline'
+  const { session, retrySession, write, authenticate, signOut } = useSession(online)
   const [route, setRoute] = useState(getPage)
   const [page, query] = route.split('?', 2)
   const params = new URLSearchParams(query)
-  const [catalog, setCatalog] = useState({ status: 'loading' })
-  const [loadAttempt, setLoadAttempt] = useState(0)
   const customer = session.user?.role === 'CUSTOMER' ? session.user : null
   const canShop = !session.user || Boolean(customer)
-  const shop = useShopState(customer?.id)
+  const shop = useShopState(customer?.id ?? session.cachedCustomerId)
   const cartCount = canShop ? Object.values(shop.cart.items).reduce((count, value) => count + value, 0) : null
   // Фильтры остаются при переходе в карточку товара и обратно.
   const [filters, setFilters] = useState({
@@ -97,33 +102,6 @@ function App() {
     window.addEventListener('hashchange', handleNavigation)
     return () => window.removeEventListener('hashchange', handleNavigation)
   }, [])
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function loadCatalog() {
-      try {
-        const response = await fetch('/api/catalog', { signal: controller.signal, cache: 'no-store' })
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-        const data = await response.json()
-        if (!Array.isArray(data?.groups) || !Array.isArray(data?.categories) || !Array.isArray(data?.products)) {
-          throw new Error('Неверный формат каталога')
-        }
-        if (!controller.signal.aborted) setCatalog({ status: 'ready', data })
-      } catch {
-        if (!controller.signal.aborted) setCatalog({ status: 'error' })
-      }
-    }
-
-    loadCatalog()
-    return () => controller.abort()
-  }, [loadAttempt])
-
-  function reloadCatalog() {
-    setCatalog((current) => current.status === 'ready' ? current : { status: 'loading' })
-    setLoadAttempt((attempt) => attempt + 1)
-  }
 
   async function submitLogin(values) {
     const user = await authenticate(page, values)
@@ -156,9 +134,20 @@ function App() {
   let content
   const sessionGate = { session, onRetry: retrySession }
   const returnPage = routesAfterLogin.has(params.get('return')) ? params.get('return') : null
-  const catalogStatus = <CatalogStatus loading={catalog.status === 'loading'} onRetry={reloadCatalog} />
-  const withCatalog = (screen) => catalog.status === 'ready' ? screen : catalogStatus
-  if (page === 'login' || page === 'register') {
+  const catalogStatus = <CatalogStatus loading={!offline} onRetry={reloadCatalog} />
+  const withCatalog = (screen) => catalog.data ? screen : catalogStatus
+  const checkingServerStatus = page === 'admin-status' && session.user?.role === 'ADMIN'
+  if (!online && serverRoutes.has(page) && !checkingServerStatus) {
+    content = offline ? (
+      <section className="container coming-soon">
+        <h1>Для этого раздела нужен сервер</h1>
+        <p>Раздел откроется автоматически, когда связь восстановится.</p>
+        <a className="button button-dark" href={page === 'checkout' ? '#cart' : '#catalog'}>
+          {page === 'checkout' ? 'Вернуться в корзину' : 'Перейти в каталог'}
+        </a>
+      </section>
+    ) : catalogStatus
+  } else if (page === 'login' || page === 'register') {
     content = (
       <SessionGate {...sessionGate} allowGuest>
         {session.user ? <AccountPage user={session.user} />
@@ -176,7 +165,9 @@ function App() {
       </SessionGate>
     )
   } else if (page === 'admin-status') {
-    content = <SessionGate {...sessionGate} role="ADMIN"><ServerStatusPage /></SessionGate>
+    content = <SessionGate {...sessionGate} role="ADMIN">
+      <ServerStatusPage online={online} databaseUnavailable={catalog.databaseUnavailable} onCheckConnection={reloadCatalog} />
+    </SessionGate>
   } else if (page === 'admin-catalog') {
     content = (
       <SessionGate {...sessionGate} role="ADMIN">
@@ -185,17 +176,17 @@ function App() {
     )
   } else if (page === 'configurator') {
     content = withCatalog(<ConfiguratorPage products={products} selection={shop.draft} setSelection={shop.setDraft}
-      customer={customer} canShop={canShop} addProducts={shop.addProducts} write={write} />)
+      customer={customer} canShop={canShop} addProducts={shop.addProducts} write={write} online={online} />)
   } else if (page === 'compare') {
     content = <SessionGate {...sessionGate} role="CUSTOMER" loginHref={signInLink('compare')}>
       {withCatalog(<ComparePage key={customer?.id} products={products} />)}
     </SessionGate>
   } else if (page === 'cart') {
-    content = <SessionGate {...sessionGate} role="CUSTOMER" allowGuest>
-      {withCatalog(<CartPage cart={shop.cart} products={products} setQuantity={shop.setQuantity} customer={customer} />)}
-    </SessionGate>
+    const cart = withCatalog(<CartPage cart={shop.cart} products={products} previousProducts={catalog.beforeReconnect?.products}
+      setQuantity={shop.setQuantity} customer={customer} online={online} />)
+    content = online || !canShop ? <SessionGate {...sessionGate} role="CUSTOMER" allowGuest>{cart}</SessionGate> : cart
   } else if (page === 'checkout') {
-    content = <CheckoutRoute sessionGate={sessionGate} catalogFallback={catalog.status === 'ready' ? null : catalogStatus}
+    content = <CheckoutRoute sessionGate={sessionGate} catalogFallback={catalog.data ? null : catalogStatus}
       cart={shop.cart} products={products} customer={customer} write={write}
       onCreated={orderPlaced} onCatalogChanged={reloadCatalog} />
   } else if (page === 'orders') {
@@ -208,12 +199,12 @@ function App() {
     </SessionGate>
   } else if (page !== 'catalog' && !isProductPage) {
     content = <ComingSoonPage />
-  } else if (catalog.status !== 'ready') {
+  } else if (!catalog.data) {
     content = catalogStatus
   } else if (page === 'catalog') {
-    content = <CatalogPage catalog={catalog.data} filters={filters} setFilters={setFilters} addProduct={addProduct} />
+    content = <CatalogPage catalog={catalog.data} filters={filters} setFilters={setFilters} addProduct={addProduct} online={online} />
   } else if (product) {
-    content = <ProductPage key={product.id} product={product} products={products} addProduct={addProduct} />
+    content = <ProductPage key={product.id} product={product} products={products} addProduct={addProduct} online={online} />
   } else {
     content = <ComingSoonPage />
   }
@@ -224,7 +215,15 @@ function App() {
         event.preventDefault()
         document.getElementById('main-content').focus()
       }}>Перейти к содержимому</a>
-      <Header page={page} user={session.user} cartCount={cartCount} onSignOut={logOut} />
+      <Header page={page} user={online ? session.user : null} cartCount={cartCount} onSignOut={logOut} />
+      {offline && <div className="offline-banner">
+        <div className="container offline-banner-content">
+          <p role="status"><strong>Офлайн</strong>{catalog.updatedAt
+            ? <> · Копия каталога от <time dateTime={new Date(catalog.updatedAt).toISOString()}>{catalogDate.format(catalog.updatedAt)}</time></>
+            : ' · Связь с сервером недоступна'}</p>
+          <button type="button" className="workspace-link" onClick={reloadCatalog}>Проверить связь</button>
+        </div>
+      </div>}
       <main id="main-content" tabIndex={-1}>{content}</main>
       <Footer />
     </>

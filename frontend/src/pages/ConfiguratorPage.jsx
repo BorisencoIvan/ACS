@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon from '../components/Icon.jsx'
 import ListFeedback from '../components/ListFeedback.jsx'
+import ProductImage from '../components/ProductImage.jsx'
 import { formatPrice } from '../utils/catalog.js'
 import { buildSlots, describeBuild, signInLink } from '../utils/commerce.js'
 import { useApiList } from '../utils/useApiList.js'
@@ -78,7 +79,7 @@ function SavedBuilds({ selection, canSave, onLoad, write }) {
   )
 }
 
-export default function ConfiguratorPage({ products, selection, setSelection, customer, canShop, addProducts, write }) {
+export default function ConfiguratorPage({ products, selection, setSelection, customer, canShop, addProducts, write, online }) {
   const [basketNotice, setBasketNotice] = useState(null)
   const byId = new Map(products.map((product) => [product.id, product]))
   const build = describeBuild(selection, byId)
@@ -110,7 +111,7 @@ export default function ConfiguratorPage({ products, selection, setSelection, cu
     <section className="container workspace" aria-labelledby="build-title">
       <div className="workspace-heading">
         <div><h1 id="build-title">Конфигуратор ПК</h1></div>
-        <a className="button button-secondary" href="#compare"><Icon name="compare" size={18} />Сравнение</a>
+        {online && <a className="button button-secondary" href="#compare"><Icon name="compare" size={18} />Сравнение</a>}
       </div>
       <div className="commerce-layout">
         <div className="workspace-card build-parts">
@@ -120,7 +121,7 @@ export default function ConfiguratorPage({ products, selection, setSelection, cu
             return (
               <div className="build-part" key={id}>
                 <div className={'build-part-icon' + (part ? ' tone-' + part.tone : '')}>
-                  {part ? <img src={part.image} alt="" width="52" height="44" /> : <Icon name={id} size={24} />}
+                  {part ? <ProductImage product={part} online={online} alt="" width="52" height="44" /> : <Icon name={id} size={24} />}
                 </div>
                 <label className="workspace-field">
                   {label}
@@ -154,10 +155,10 @@ export default function ConfiguratorPage({ products, selection, setSelection, cu
           </button>}
           {basketNotice?.error && <p className="workspace-error" role="alert">{basketNotice.error}</p>}
           {basketNotice?.text && <p className="workspace-success" role="status">{basketNotice.text} <a className="workspace-link" href="#cart">Открыть корзину</a></p>}
-          {canShop && !customer && <a className="workspace-link" href={signInLink('configurator')}>Войти, чтобы сохранить сборку</a>}
+          {online && canShop && !customer && <a className="workspace-link" href={signInLink('configurator')}>Войти, чтобы сохранить сборку</a>}
         </aside>
       </div>
-      {customer && <SavedBuilds key={customer.id} selection={selection} onLoad={openBuild}
+      {online && customer && <SavedBuilds key={customer.id} selection={selection} onLoad={openBuild}
         canSave={chosenCount > 0 && build.components.length === chosenCount} write={write} />}
     </section>
   )

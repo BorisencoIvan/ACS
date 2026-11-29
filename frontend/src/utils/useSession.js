@@ -1,35 +1,55 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { apiRequest } from './api.js'
 
 const sessionPath = '/api/auth/session'
+const localCustomerKey = 'acs.local-customer.v1'
 
-export function useSession() {
-  const [session, setSession] = useState({ status: 'loading' })
-  const initialRequest = useRef(null)
+function cachedCustomer() {
+  try {
+    return localStorage.getItem(localCustomerKey)
+  } catch {
+    return null
+  }
+}
 
-  useEffect(() => {
-    let active = true
-    initialRequest.current ??= apiRequest(sessionPath)
-    initialRequest.current.then(
-      (data) => { if (active) setSession({ ...data, status: 'ready' }) },
-      (error) => { if (active) setSession({ status: 'error', error: error.message }) },
-    )
-    return () => { active = false }
-  }, [])
+export function useSession(online) {
+  const [session, setSession] = useState(() => ({ status: 'loading', cachedCustomerId: cachedCustomer() }))
 
-  function saveSession(data) {
-    const next = { ...data, status: 'ready' }
+  const saveSession = useCallback((data, keepLocalCart = true) => {
+    let cachedCustomerId = null
+    if (data.user?.role === 'CUSTOMER') cachedCustomerId = data.user.id
+    else if (!data.user && keepLocalCart) cachedCustomerId = cachedCustomer()
+    try {
+      if (cachedCustomerId) localStorage.setItem(localCustomerKey, cachedCustomerId)
+      else localStorage.removeItem(localCustomerKey)
+    } catch {
+      // Локальная корзина остаётся доступна до закрытия окна.
+    }
+    const next = { ...data, cachedCustomerId, status: 'ready' }
     setSession(next)
     return next
-  }
+  }, [])
+
+  useEffect(() => {
+    if (!online) return
+    const controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(6000)])
+    apiRequest(sessionPath, { signal }).then(
+      (data) => { if (!controller.signal.aborted) saveSession(data) },
+      (error) => {
+        if (!controller.signal.aborted) setSession((current) => ({ ...current, status: 'error', error: error.message }))
+      },
+    )
+    return () => controller.abort()
+  }, [online, saveSession])
 
   async function refresh() {
-    return saveSession(await apiRequest(sessionPath))
+    return saveSession(await apiRequest(sessionPath, { signal: AbortSignal.timeout(6000) }))
   }
 
   function retrySession() {
-    setSession({ status: 'loading' })
-    refresh().catch((error) => setSession({ status: 'error', error: error.message }))
+    setSession((current) => ({ ...current, status: 'loading' }))
+    refresh().catch((error) => setSession((current) => ({ ...current, status: 'error', error: error.message })))
   }
 
   async function write(path, method, body) {
@@ -56,7 +76,7 @@ export function useSession() {
   }
 
   async function signOut() {
-    saveSession(await write('/api/auth/logout', 'POST'))
+    saveSession(await write('/api/auth/logout', 'POST'), false)
   }
 
   return { session, retrySession, write, authenticate, signOut }

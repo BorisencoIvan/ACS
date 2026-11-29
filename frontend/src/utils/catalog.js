@@ -43,3 +43,7 @@ export function selectProducts(products, filters) {
   if (filters.sort === 'name') result.sort((a, b) => a.name.localeCompare(b.name, 'ru'))
   return result
 }
+
+export function isProductPhoto(path) {
+  return typeof path === 'string' && /^\/api\/catalog\/photos\/[a-z0-9-]+\.(png|jpg|webp)$/.test(path)
+}

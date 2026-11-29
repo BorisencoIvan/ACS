@@ -1,20 +1,18 @@
 package md.acs.support;
 
 import java.io.IOException;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import jakarta.servlet.http.HttpSession;
 import md.acs.accounts.Account;
 import md.acs.accounts.Account.Role;
 import md.acs.accounts.AccountSessions;
-import md.acs.support.SupportRequests.RequestView;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.SubProtocolCapable;
@@ -34,14 +32,20 @@ public class SupportLive extends TextWebSocketHandler implements SubProtocolCapa
     private static final String TICKET_ATTRIBUTE = SupportLive.class.getName() + ".ticket";
     private static final TextMessage CHANGED = new TextMessage("changed");
 
-    private final Map<UUID, Ticket> tickets = new ConcurrentHashMap<>();
+    private final AccountSessions sessions;
+    private final JdbcClient jdbc;
     private final Map<String, Connection> connections = new ConcurrentHashMap<>();
 
-    public UUID issue(Account account, HttpSession session) {
-        Instant now = Instant.now();
-        tickets.values().removeIf(ticket -> !ticket.expiresAt().isAfter(now));
+    public SupportLive(AccountSessions sessions, JdbcClient jdbc) {
+        this.sessions = sessions;
+        this.jdbc = jdbc;
+    }
+
+    public UUID issue(String sessionId) {
         UUID id = UUID.randomUUID();
-        tickets.put(id, new Ticket(account, session, session.getId(), now.plusSeconds(30)));
+        jdbc.sql("DELETE FROM support_live_tickets WHERE expires_at <= clock_timestamp()").update();
+        jdbc.sql("INSERT INTO support_live_tickets (id, session_id) VALUES (?, ?)")
+                .params(id, sessionId).update();
         return id;
     }
 
@@ -59,12 +63,13 @@ public class SupportLive extends TextWebSocketHandler implements SubProtocolCapa
             return false;
         }
 
-        Ticket ticket = takeTicket(request.getHeaders().getFirst("Sec-WebSocket-Protocol"));
-        if (ticket == null || !ticket.expiresAt().isAfter(Instant.now()) || !ticket.isCurrent()) {
+        String sessionId = takeTicket(request.getHeaders().getFirst("Sec-WebSocket-Protocol"));
+        Account account = sessionId == null ? null : sessions.supportAccountForSession(sessionId);
+        if (account == null) {
             response.setStatusCode(HttpStatus.UNAUTHORIZED);
             return false;
         }
-        attributes.put(TICKET_ATTRIBUTE, ticket);
+        attributes.put(TICKET_ATTRIBUTE, new Ticket(account, sessionId));
         return true;
     }
 
@@ -86,34 +91,45 @@ public class SupportLive extends TextWebSocketHandler implements SubProtocolCapa
         connections.remove(session.getId());
     }
 
-    public void changed(RequestView request, boolean queueChanged) {
+    void changed(UUID customerId, UUID masterId, boolean queueChanged) {
         for (Connection connection : connections.values()) {
-            Account account = connection.ticket().account();
-            if (!connection.ticket().isCurrent()) {
+            Ticket ticket = connection.ticket();
+            Account account = ticket.account();
+            boolean seesQueue = account.role() == Role.MASTER && queueChanged;
+            if (!account.id().equals(customerId) && !account.id().equals(masterId) && !seesQueue) continue;
+
+            Account current = sessions.supportAccountForSession(ticket.sessionId());
+            if (current == null || !account.id().equals(current.id()) || account.role() != current.role()) {
                 disconnect(connection.socket(), CloseStatus.POLICY_VIOLATION);
                 continue;
             }
-            boolean seesQueue = account.role() == Role.MASTER && (queueChanged || request.masterId() == null);
-            if (account.id().equals(request.customerId()) || account.id().equals(request.masterId()) || seesQueue) {
-                try {
-                    connection.socket().sendMessage(CHANGED);
-                } catch (IOException | RuntimeException failure) {
-                    disconnect(connection.socket(), CloseStatus.SERVER_ERROR);
-                }
+            try {
+                connection.socket().sendMessage(CHANGED);
+            } catch (IOException | RuntimeException failure) {
+                disconnect(connection.socket(), CloseStatus.SERVER_ERROR);
             }
         }
     }
 
-    private Ticket takeTicket(String header) {
+    void reconnectClients() {
+        for (Connection connection : connections.values()) disconnect(connection.socket(), CloseStatus.SERVICE_RESTARTED);
+    }
+
+    private String takeTicket(String header) {
         if (header == null) return null;
         for (String value : header.split(",")) {
             String protocol = value.strip();
             if (!protocol.startsWith(TICKET_PREFIX)) continue;
+            UUID id;
             try {
-                return tickets.remove(UUID.fromString(protocol.substring(TICKET_PREFIX.length())));
+                id = UUID.fromString(protocol.substring(TICKET_PREFIX.length()));
             } catch (IllegalArgumentException invalid) {
                 return null;
             }
+            return jdbc.sql("""
+                    DELETE FROM support_live_tickets WHERE id = ? AND expires_at > clock_timestamp()
+                    RETURNING session_id
+                    """).param(id).query(String.class).optional().orElse(null);
         }
         return null;
     }
@@ -127,11 +143,7 @@ public class SupportLive extends TextWebSocketHandler implements SubProtocolCapa
         }
     }
 
-    private record Ticket(Account account, HttpSession session, String sessionId, Instant expiresAt) {
-        private boolean isCurrent() {
-            return AccountSessions.isSessionCurrent(session, sessionId, account);
-        }
-    }
+    private record Ticket(Account account, String sessionId) {}
 
     private record Connection(WebSocketSession socket, Ticket ticket) {}
 }

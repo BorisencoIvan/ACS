@@ -20,10 +20,15 @@ export function useSupportLive(accountId, write, refresh) {
 
     async function connect() {
       try {
-        const { token, localPort } = await getTicket()
-        if (!active) return
         const desktop = window.location.protocol === 'acs:'
-        const origin = desktop ? 'http://127.0.0.1:' + localPort : window.location.href
+        let origin = window.location.href
+        if (desktop) {
+          const response = await fetch('/desktop-config.json')
+          const { apiPort } = await response.json()
+          origin = 'http://127.0.0.1:' + apiPort
+        }
+        const { token } = await getTicket()
+        if (!active) return
         const url = new URL('/api/support/live', origin)
         url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
         socket = new WebSocket(url, ['acs-support', 'ticket.' + token])

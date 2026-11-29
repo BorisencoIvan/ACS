@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import Icon from '../components/Icon.jsx'
+import { isProductPhoto } from '../utils/catalog.js'
 
 const illustrations = {
   laptop: 'Ноутбук',
@@ -147,8 +148,9 @@ export default function AdminProductForm({ product, categories, groups, busy, er
           <legend>Оформление карточки</legend>
           <div className="product-form-grid">
             <label className="workspace-field">
-              Иллюстрация
+              Изображение
               <select name="image" value={image} onChange={(event) => setImage(event.target.value)}>
+                {isProductPhoto(product?.image) && <option value={product.image}>Фото товара</option>}
                 {Object.entries(illustrations).map(([key, label]) => (
                   <option key={key} value={'/products/' + key + '.svg'}>{label}</option>
                 ))}
@@ -161,7 +163,7 @@ export default function AdminProductForm({ product, categories, groups, busy, er
               </select>
             </label>
           </div>
-          <img className={'product-preview tone-' + tone} src={image} alt="Предпросмотр иллюстрации" />
+          <img className={'product-preview tone-' + tone} src={image} alt="Предпросмотр изображения" />
         </fieldset>
         <fieldset disabled={busy}>
           <legend>Подробные характеристики</legend>

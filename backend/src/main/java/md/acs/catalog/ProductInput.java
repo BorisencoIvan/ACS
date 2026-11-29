@@ -30,7 +30,8 @@ public record ProductInput(
         if (!validStock(stock) || (expectedStock != null && !validStock(expectedStock))) {
             throw invalid("Укажите остаток целым неотрицательным числом.");
         }
-        if (image == null || !IMAGE.matcher(image).matches() || tone == null || !TONES.contains(tone)) {
+        if (image == null || (!IMAGE.matcher(image).matches() && !ProductPhotos.exists(image))
+                || tone == null || !TONES.contains(tone)) {
             throw invalid("Выберите изображение и фон карточки.");
         }
 

@@ -5,7 +5,6 @@ import java.lang.management.ManagementFactory;
 import jakarta.servlet.http.HttpServletRequest;
 import md.acs.accounts.Account.Role;
 import md.acs.accounts.AccountSessions;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,15 +35,8 @@ public class AdminCatalogController {
 
     @GetMapping("/status")
     public ServerStatus status(HttpServletRequest request) {
-        boolean databaseAvailable;
-        try {
-            sessions.requireRole(request, Role.ADMIN);
-            databaseAvailable = true;
-        } catch (DataAccessException unavailable) {
-            sessions.requireLastKnownRole(request, Role.ADMIN);
-            databaseAvailable = false;
-        }
-        return new ServerStatus(databaseAvailable, ManagementFactory.getRuntimeMXBean().getUptime() / 1000);
+        sessions.requireRole(request, Role.ADMIN);
+        return new ServerStatus(true, ManagementFactory.getRuntimeMXBean().getUptime() / 1000);
     }
 
     @PostMapping(value = "/products", consumes = MediaType.APPLICATION_JSON_VALUE)

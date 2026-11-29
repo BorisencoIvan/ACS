@@ -45,9 +45,7 @@ public class SupportController {
     @ResponseStatus(HttpStatus.CREATED)
     public RequestView create(@RequestBody NewRequest values, HttpServletRequest request) {
         Account customer = sessions.requireRole(request, Role.CUSTOMER);
-        RequestView created = requests.create(customer, values.key(), values.subject(), values.body());
-        live.changed(created, false);
-        return created;
+        return requests.create(customer, values.key(), values.subject(), values.body());
     }
 
     @GetMapping("/requests/{id}")
@@ -57,9 +55,7 @@ public class SupportController {
 
     @PostMapping("/requests/{id}/claim")
     public RequestView claim(@PathVariable("id") UUID id, HttpServletRequest request) {
-        RequestView claimed = requests.claim(id, sessions.requireRole(request, Role.MASTER));
-        live.changed(claimed, true);
-        return claimed;
+        return requests.claim(id, sessions.requireRole(request, Role.MASTER));
     }
 
     @PostMapping(value = "/requests/{id}/messages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -68,9 +64,7 @@ public class SupportController {
                             @RequestParam(name = "body", defaultValue = "") String body,
                             @RequestParam(name = "file", required = false) MultipartFile file,
                             HttpServletRequest request) {
-        RequestView updated = requests.send(id, sessions.requireSupportAccount(request), key, body, file);
-        live.changed(updated, false);
-        return updated;
+        return requests.send(id, sessions.requireSupportAccount(request), key, body, file);
     }
 
     @GetMapping("/requests/{id}/attachments/{attachmentId}")
@@ -83,8 +77,8 @@ public class SupportController {
 
     @PostMapping("/live-ticket")
     public LiveTicket liveTicket(HttpServletRequest request) {
-        Account account = sessions.requireSupportAccount(request);
-        return new LiveTicket(live.issue(account, request.getSession(false)), request.getLocalPort());
+        sessions.requireSupportAccount(request);
+        return new LiveTicket(live.issue(request.getSession(false).getId()), request.getLocalPort());
     }
 
     public record NewRequest(UUID key, String subject, String body) {}

@@ -35,7 +35,9 @@ public class ApiErrors {
 
     @ExceptionHandler(DataAccessResourceFailureException.class)
     public ProblemDetail databaseUnavailable() {
-        return ProblemDetail.forStatusAndDetail(
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.SERVICE_UNAVAILABLE, "PostgreSQL временно недоступна.");
+        problem.setProperty("code", "DATABASE_UNAVAILABLE");
+        return problem;
     }
 }

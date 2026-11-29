@@ -8,3 +8,9 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && ['http:', 'https:'].includes(window.location.protocol) && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/offline-worker.js').catch((error) => {
+    console.warn('Не удалось сохранить веб-интерфейс для работы офлайн.', error)
+  })
+}

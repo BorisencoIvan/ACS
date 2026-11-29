@@ -23,6 +23,12 @@ public class CatalogController {
         return new Catalog(repository.findGroups(), repository.findCategories(), repository.findProducts());
     }
 
+    @GetMapping("/catalog/health")
+    public ResponseEntity<Void> checkCatalog() {
+        repository.checkDatabase();
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/products")
     public List<Product> getProducts() {
         return repository.findProducts();

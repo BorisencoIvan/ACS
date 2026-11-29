@@ -1,13 +1,14 @@
 import Icon from './Icon.jsx'
 import ProductCartButton from './ProductCartButton.jsx'
+import ProductImage from './ProductImage.jsx'
 import { formatPrice } from '../utils/catalog.js'
 
-export default function ProductCard({ product, addProduct }) {
+export default function ProductCard({ product, addProduct, online }) {
   return (
     <article className="product-card">
       <a className={`product-image-wrap tone-${product.tone}`} href={`#product/${product.id}`} aria-label={`Подробнее: ${product.name}`}>
         {product.label && <span className="product-label">{product.label}</span>}
-        <img src={product.image} alt={product.imageAlt} width="360" height="260" loading="lazy" />
+        <ProductImage product={product} online={online} width="360" height="260" lazy />
       </a>
       <div className="product-card-content">
         <p className="product-category">{product.categoryLabel} <span> / </span> {product.brand}</p>

@@ -8,7 +8,7 @@ const appUrl = `${scheme}://${host}/`
 const apiPort = Number(process.env.ACS_API_PORT || 8080)
 const apiOrigin = 'http://127.0.0.1:' + apiPort
 const contentSecurityPolicy = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none';"
-  + " connect-src 'self' ws://127.0.0.1:" + apiPort
+  + " img-src 'self' blob:; connect-src 'self' ws://127.0.0.1:" + apiPort
 const assetMethods = ['GET', 'HEAD']
 const apiMethods = [...assetMethods, 'POST', 'PUT', 'DELETE']
 
@@ -28,7 +28,7 @@ async function fetchApi(url, request) {
       method: request.method,
       headers,
       body: request.body ? await request.arrayBuffer() : undefined,
-      credentials: 'include',
+      credentials: request.credentials === 'omit' ? 'omit' : 'include',
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
@@ -71,6 +71,7 @@ function handleAppRequest(request) {
     return new Response(null, { status: 405, headers: { Allow: allowedMethods.join(', ') } })
   }
 
+  if (url.pathname === '/desktop-config.json') return Response.json({ apiPort })
   return isApi ? fetchApi(url, request) : serveAsset(url, request)
 }
 

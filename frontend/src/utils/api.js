@@ -1,4 +1,4 @@
-export async function apiResponse(path, { method = 'GET', body, csrfToken, signal } = {}) {
+export async function apiResponse(path, { method = 'GET', body, csrfToken, signal, credentials } = {}) {
   const headers = { Accept: 'application/json, application/problem+json' }
   const multipart = body instanceof FormData
   if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
@@ -12,6 +12,7 @@ export async function apiResponse(path, { method = 'GET', body, csrfToken, signa
       body: multipart ? body : JSON.stringify(body),
       cache: 'no-store',
       signal,
+      credentials,
     })
   } catch (error) {
     if (error.name === 'AbortError') throw error

@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.Objects;
 import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +13,8 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -26,9 +29,11 @@ public class AccountSessions implements WebMvcConfigurer {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AccountService accounts;
+    private final SessionRepository<? extends Session> sessions;
 
-    public AccountSessions(AccountService accounts) {
+    public AccountSessions(AccountService accounts, SessionRepository<? extends Session> sessions) {
         this.accounts = accounts;
+        this.sessions = sessions;
     }
 
     @Override
@@ -86,27 +91,19 @@ public class AccountSessions implements WebMvcConfigurer {
         return account;
     }
 
-    public static boolean isSessionCurrent(HttpSession session, String sessionId, Account account) {
-        try {
-            Account saved = (Account) session.getAttribute(ACCOUNT);
-            return sessionId.equals(session.getId()) && saved != null
-                    && account.id().equals(saved.id()) && account.role() == saved.role();
-        } catch (IllegalStateException expired) {
-            return false;
-        }
-    }
-
-    // Состояние базы можно показать администратору, уже вошедшему до сбоя.
-    public void requireLastKnownRole(HttpServletRequest request, Account.Role role) {
-        requireRole(savedAccount(request), role);
+    public Account supportAccountForSession(String sessionId) {
+        Session session = sessions.findById(sessionId);
+        Account saved = session == null ? null : session.getAttribute(ACCOUNT);
+        Account current = saved == null ? null : accounts.find(saved.id()).orElse(null);
+        return current != null && (current.role() == Account.Role.CUSTOMER || current.role() == Account.Role.MASTER)
+                ? current : null;
     }
 
     private Account currentAccount(HttpServletRequest request) {
         Account saved = savedAccount(request);
         if (saved == null) return null;
         Account current = accounts.find(saved.id()).orElse(null);
-        HttpSession session = request.getSession(false);
-        if (session != null) session.setAttribute(ACCOUNT, current);
+        if (!Objects.equals(saved, current)) request.getSession(false).setAttribute(ACCOUNT, current);
         return current;
     }
 

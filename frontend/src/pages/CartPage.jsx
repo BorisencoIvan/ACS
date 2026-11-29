@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon from '../components/Icon.jsx'
+import ProductImage from '../components/ProductImage.jsx'
 import { formatPrice } from '../utils/catalog.js'
 import { signInLink, totalPrice } from '../utils/commerce.js'
 
@@ -37,8 +38,9 @@ function OrderTotal({ lines, total, children }) {
   )
 }
 
-export default function CartPage({ cart, products, setQuantity, customer }) {
+export default function CartPage({ cart, products, previousProducts, setQuantity, customer, online }) {
   const view = cartView(cart, products)
+  const previousPrices = new Map(previousProducts?.map(({ id, price }) => [id, price]))
   return (
     <section className="container workspace" aria-labelledby="cart-title">
       <div className="workspace-heading">
@@ -52,10 +54,14 @@ export default function CartPage({ cart, products, setQuantity, customer }) {
               <li className="cart-row" key={id}>
                 {product ? (
                   <>
-                    <img className={'cart-image tone-' + product.tone} src={product.image} alt="" width="80" height="64" />
+                    <ProductImage product={product} online={online} className={'cart-image tone-' + product.tone}
+                      alt="" width="80" height="64" />
                     <div className="cart-item-info">
                       <a className="workspace-link" href={'#product/' + product.id}>{product.name}</a>
                       <small>{formatPrice(unitPrice)} MDL за шт.</small>
+                      {online && previousPrices.has(id) && previousPrices.get(id) !== unitPrice && (
+                        <small className="cart-stock-warning">До обновления · {formatPrice(previousPrices.get(id))} MDL за шт.</small>
+                      )}
                       {quantity > product.stock && (
                         <small className="cart-stock-warning">{product.stock
                           ? 'Доступно ' + product.stock + ' шт.' : 'Товара нет в наличии'}</small>
@@ -83,7 +89,7 @@ export default function CartPage({ cart, products, setQuantity, customer }) {
             ))}
           </ul>
           <OrderTotal lines={view.rows} total={view.total}>
-            {view.canCheckout ? (
+            {!online ? <p className="workspace-description">Оформление доступно при подключении к серверу.</p> : view.canCheckout ? (
               <a className="button button-dark" href={customer ? '#checkout' : signInLink('checkout')}>
                 {customer ? 'Оформить заказ' : 'Войти и оформить'}
               </a>
