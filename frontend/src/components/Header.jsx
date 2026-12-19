@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import Icon from './Icon.jsx'
+import ConnectionSettings from './ConnectionSettings.jsx'
 import { roleLabels } from '../utils/roles.js'
 
 const links = [
@@ -31,7 +32,7 @@ function AccountMenu({ user, onSignOut }) {
   }
 
   if (!user) {
-    return <a className="header-account account-trigger" href="#login"><Icon name="user" size={18} />Войти</a>
+    return <a className="header-account account-trigger" href="#login" aria-label="Войти"><Icon name="user" size={18} />Войти</a>
   }
 
   return (
@@ -41,7 +42,7 @@ function AccountMenu({ user, onSignOut }) {
         menu.current.querySelector('summary').focus()
       }
     }}>
-      <summary className="account-trigger">
+      <summary className="account-trigger" aria-label="Аккаунт">
         <Icon name="user" size={18} /><span>Аккаунт</span><Icon name="chevron" size={13} />
       </summary>
       <div className="account-menu">
@@ -64,7 +65,7 @@ function AccountMenu({ user, onSignOut }) {
   )
 }
 
-export default function Header({ page, user, cartCount, onSignOut }) {
+export default function Header({ page, user, cartCount, onSignOut, connectionStatus, onRetry }) {
   const activePage = page.startsWith('product/') ? 'catalog' : page === 'master' ? 'support' : page
   return (
     <header className="site-header">
@@ -91,6 +92,7 @@ export default function Header({ page, user, cartCount, onSignOut }) {
               <Icon name="cart" size={19} /><span className="header-cart-label">Корзина</span><span className="header-cart-count">{cartCount}</span>
             </a>
           )}
+          <ConnectionSettings status={connectionStatus} onRetry={onRetry} />
           <AccountMenu key={page} user={user} onSignOut={onSignOut} />
         </div>
       </div>

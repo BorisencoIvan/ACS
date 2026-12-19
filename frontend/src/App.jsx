@@ -215,12 +215,13 @@ function App() {
         event.preventDefault()
         document.getElementById('main-content').focus()
       }}>Перейти к содержимому</a>
-      <Header page={page} user={online ? session.user : null} cartCount={cartCount} onSignOut={logOut} />
+      <Header page={page} user={online ? session.user : null} cartCount={cartCount} onSignOut={logOut}
+        connectionStatus={catalog.databaseUnavailable ? 'database-unavailable' : catalog.status} onRetry={reloadCatalog} />
       {offline && <div className="offline-banner">
         <div className="container offline-banner-content">
           <p role="status"><strong>Офлайн</strong>{catalog.updatedAt
             ? <> · Копия каталога от <time dateTime={new Date(catalog.updatedAt).toISOString()}>{catalogDate.format(catalog.updatedAt)}</time></>
-            : ' · Связь с сервером недоступна'}</p>
+            : catalog.databaseUnavailable ? ' · База данных недоступна' : ' · Связь с сервером недоступна'}</p>
           <button type="button" className="workspace-link" onClick={reloadCatalog}>Проверить связь</button>
         </div>
       </div>}

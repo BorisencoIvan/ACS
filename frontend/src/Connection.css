@@ -1,0 +1,96 @@
+.connection-trigger {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: #344951;
+}
+.connection-trigger:hover, .connection-heading .icon-button:hover { background: #f2f5f4; }
+.connection-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a2aa;
+}
+[data-state="online"] > .connection-dot { background: #6b982f; }
+[data-state="offline"] > .connection-dot, [data-state="database-unavailable"] > .connection-dot { background: #c65549; }
+.connection-trigger .connection-dot { position: absolute; top: 5px; right: 5px; box-shadow: 0 0 0 2px white; }
+.connection-dialog {
+  width: min(494px, calc(100% - 28px));
+  max-width: none;
+  max-height: calc(100% - 28px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 17px;
+  color: var(--ink);
+  box-shadow: 0 22px 72px #101e2640;
+}
+.connection-dialog::backdrop { background: #0d1d2580; }
+body:has(.connection-dialog[open]) { overflow: hidden; }
+.connection-dialog form { padding: 28px; }
+.connection-heading, .connection-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.connection-heading h2 { font-size: 23px; letter-spacing: -.6px; line-height: 1.2; }
+.connection-heading .icon-button { color: #586970; margin-right: -5px; }
+.connection-dialog fieldset { padding: 0; margin: 24px 0 0; border: 0; }
+.connection-dialog legend, .connection-label { display: block; font-size: 13px; padding: 0; margin-bottom: 9px; font-weight: 650; }
+.connection-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+.connection-choices label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 15px 4px;
+  border: 1px solid #dce2e5;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #43545c;
+  text-align: center;
+  cursor: pointer;
+}
+.connection-choices label:hover { border-color: #b9c8b7; }
+.connection-choices label:has(:checked) { color: #354e23; background: #f0f6e6; border-color: #93b85b; }
+.connection-choices label:has(:focus-visible) { outline: 3px solid #7292ff; outline-offset: 2px; }
+.connection-address {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: white;
+  border: 1px solid #cdd7dc;
+  border-radius: 7px;
+  padding: 12px;
+  font-size: 14px;
+}
+.connection-address:read-only { background: #f6f8f9; color: #536169; }
+.connection-hint { color: #62717a; font-size: 12px; line-height: 1.55; margin-top: 7px; min-height: 3.1em; }
+.connection-feedback { display: flex; align-items: center; gap: 9px; margin: 14px 0 22px; font-weight: 550; font-size: 13px; }
+.connection-feedback[data-state="offline"], .connection-feedback[data-state="database-unavailable"] { color: #9a392e; }
+.connection-feedback[data-state="online"] { color: #456825; }
+.connection-actions { padding-top: 20px; border-top: 1px solid var(--line); }
+.connection-actions .button { padding: 12px 17px; gap: 12px; }
+.connection-dialog button:disabled { opacity: .65; }
+@media (min-width: 761px) and (max-width: 950px) {
+  .header-inner .header-cart-label { display: none; }
+  .header-inner .main-nav { gap: 15px; }
+  .header-inner .header-actions { gap: 6px; }
+}
+@media (max-width: 540px) {
+  .connection-dialog form { padding: 19px; }
+  .connection-heading h2 { font-size: 20px; }
+  .connection-address { font-size: 16px; }
+  .connection-actions .button { padding: 12px 10px; }
+  .connection-actions svg { display: none; }
+}
+@media (max-width: 430px), (min-width: 761px) and (max-width: 840px) {
+  .header-inner .account-trigger { width: 42px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+  .header-inner .account-trigger span, .header-inner .account-trigger > svg + span + svg { display: none; }
+  .header-inner .header-actions { gap: 6px; }
+  .header-inner .header-cart { padding: 0 7px; gap: 4px; }
+  .header-inner .brand { font-size: 24px; }
+}

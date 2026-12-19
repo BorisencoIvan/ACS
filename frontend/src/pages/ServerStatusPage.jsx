@@ -31,10 +31,11 @@ export default function ServerStatusPage({ online, databaseUnavailable, onCheckC
     setAttempt((current) => current + 1)
   }
 
-  const backendAvailable = online ? Boolean(status.data) : databaseUnavailable
+  // Ответ DATABASE_UNAVAILABLE подтверждает, что сам API доступен.
+  const backendAvailable = online || databaseUnavailable
   const databaseAvailable = online && status.data?.databaseAvailable
-  const databaseStatus = databaseAvailable ? 'Доступна'
-    : online || databaseUnavailable ? 'Недоступна' : 'Статус неизвестен'
+  const database = !backendAvailable ? { state: 'service-unknown', label: 'Статус неизвестен' }
+    : databaseAvailable ? { state: 'service-up', label: 'Доступна' } : { state: 'service-down', label: 'Недоступна' }
 
   return (
     <section className="container workspace" aria-labelledby="server-title">
@@ -60,8 +61,8 @@ export default function ServerStatusPage({ online, databaseUnavailable, onCheckC
           </div>
           <div className="workspace-card status-card">
             <h2><Icon name="box" size={20} />PostgreSQL</h2>
-            <p className={'service-state ' + (databaseAvailable ? 'service-up' : 'service-down')}>
-              <span />{databaseStatus}
+            <p className={'service-state ' + database.state}>
+              <span />{database.label}
             </p>
           </div>
         </div>

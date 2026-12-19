@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
+import { supportUrl } from '../../electron/connection.js'
 
 export function useSupportLive(accountId, write, refresh) {
   const [status, setStatus] = useState('connecting')
@@ -20,18 +21,10 @@ export function useSupportLive(accountId, write, refresh) {
 
     async function connect() {
       try {
-        const desktop = window.location.protocol === 'acs:'
-        let origin = window.location.href
-        if (desktop) {
-          const response = await fetch('/desktop-config.json')
-          const { apiPort } = await response.json()
-          origin = 'http://127.0.0.1:' + apiPort
-        }
+        const origin = window.acsDesktop?.origin ?? window.location.origin
         const { token } = await getTicket()
         if (!active) return
-        const url = new URL('/api/support/live', origin)
-        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-        socket = new WebSocket(url, ['acs-support', 'ticket.' + token])
+        socket = new WebSocket(supportUrl(origin), ['acs-support', 'ticket.' + token])
         socket.addEventListener('open', () => {
           if (!active) return
           delay = 1000

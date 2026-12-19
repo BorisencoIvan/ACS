@@ -2,7 +2,9 @@ package md.acs.catalog;
 
 import java.util.List;
 
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CatalogController {
 
     private final CatalogRepository repository;
+    private final boolean hasWebsite = new ClassPathResource("static/index.html").exists();
 
     public CatalogController(CatalogRepository repository) {
         this.repository = repository;
@@ -24,9 +27,10 @@ public class CatalogController {
     }
 
     @GetMapping("/catalog/health")
+    @CrossOrigin(exposedHeaders = "X-ACS-Service")
     public ResponseEntity<Void> checkCatalog() {
         repository.checkDatabase();
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.noContent().header("X-ACS-Service", hasWebsite ? "web" : "api").build();
     }
 
     @GetMapping("/products")

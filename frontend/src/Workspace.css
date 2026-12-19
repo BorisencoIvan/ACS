@@ -136,6 +136,7 @@ details[open] > .account-trigger > svg:last-child { transform: rotate(90deg); }
 .service-state > span { background: currentColor; border-radius: 50%; height: 8px; width: 8px; }
 .service-up { color: #38622e; }
 .service-down { color: #ab322c; }
+.service-unknown { color: var(--muted); }
 
 @media (max-width: 760px) {
   .header-account { margin-left: auto; }
